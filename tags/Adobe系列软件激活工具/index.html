@@ -825,14 +825,38 @@
         
           
             <!-- 不蒜子统计 -->
-            <!-- 不蒜子统计 -->
-<span id="busuanzi_container_site_pv">
-      <i class="fas fa-eye" aria-hidden="true"></i>本站总访问量：<span id="busuanzi_value_site_pv"></span> 次
+            <!-- 统计（页脚用独立 id，避免和侧边栏重复 id 导致取不到数字） -->
+<span id="busuanzi_container_site_pv_f" style="display:none">
+      <i class="fas fa-eye" aria-hidden="true"></i>本站总访问量：<span id="busuanzi_value_site_pv_f"></span> 次
 </span>
 <span class="post-meta-divider">|</span>
-<span id="busuanzi_container_site_uv" style='display:none'>
-      <i class="fas fa-users" aria-hidden="true"></i>本站访客数：<span id="busuanzi_value_site_uv"></span> 人
+<span id="busuanzi_container_site_uv_f" style="display:none">
+      <i class="fas fa-users" aria-hidden="true"></i>本站访客数：<span id="busuanzi_value_site_uv_f"></span> 人
 </span>
+<script>
+  // 页脚是第二份统计，把侧边栏已填好的数字同步过来
+  (function () {
+    var tries = 0;
+    var timer = setInterval(function () {
+      var spv = document.getElementById('busuanzi_value_site_pv');
+      var suv = document.getElementById('busuanzi_value_site_uv');
+      var dpv = document.getElementById('busuanzi_value_site_pv_f');
+      var duv = document.getElementById('busuanzi_value_site_uv_f');
+      var ok = false;
+      if (spv && dpv && /^\d+$/.test(spv.textContent.trim())) {
+        dpv.textContent = spv.textContent.trim();
+        document.getElementById('busuanzi_container_site_pv_f').style.display = 'inline';
+        ok = true;
+      }
+      if (suv && duv && /^\d+$/.test(suv.textContent.trim())) {
+        duv.textContent = suv.textContent.trim();
+        document.getElementById('busuanzi_container_site_uv_f').style.display = 'inline';
+        ok = true;
+      }
+      if (ok || ++tries > 40) clearInterval(timer);
+    }, 300);
+  })();
+</script>
 
           
         
