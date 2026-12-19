@@ -936,7 +936,7 @@
         
           
             <!-- 不蒜子统计 -->
-            <!-- 统计（页脚用独立 id，避免和侧边栏重复 id 导致取不到数字） -->
+            <!-- 统计（页脚用独立 id，数字由 _partial/scripts/vercount 统一写入） -->
 <span id="busuanzi_container_site_pv_f" style="display:none">
       <i class="fas fa-eye" aria-hidden="true"></i>本站总访问量：<span id="busuanzi_value_site_pv_f"></span> 次
 </span>
@@ -944,30 +944,6 @@
 <span id="busuanzi_container_site_uv_f" style="display:none">
       <i class="fas fa-users" aria-hidden="true"></i>本站访客数：<span id="busuanzi_value_site_uv_f"></span> 人
 </span>
-<script>
-  // 页脚是第二份统计，把侧边栏已填好的数字同步过来
-  (function () {
-    var tries = 0;
-    var timer = setInterval(function () {
-      var spv = document.getElementById('busuanzi_value_site_pv');
-      var suv = document.getElementById('busuanzi_value_site_uv');
-      var dpv = document.getElementById('busuanzi_value_site_pv_f');
-      var duv = document.getElementById('busuanzi_value_site_uv_f');
-      var ok = false;
-      if (spv && dpv && /^\d+$/.test(spv.textContent.trim())) {
-        dpv.textContent = spv.textContent.trim();
-        document.getElementById('busuanzi_container_site_pv_f').style.display = 'inline';
-        ok = true;
-      }
-      if (suv && duv && /^\d+$/.test(suv.textContent.trim())) {
-        duv.textContent = suv.textContent.trim();
-        document.getElementById('busuanzi_container_site_uv_f').style.display = 'inline';
-        ok = true;
-      }
-      if (ok || ++tries > 40) clearInterval(timer);
-    }, 300);
-  })();
-</script>
 
           
         
@@ -1566,7 +1542,63 @@
 
 
 
-  <script async src="https://events.vercount.one/js" data-pjax></script>
+  <!-- 访问统计（自管版：同一份数字写入侧边栏和页脚，并补偿历史基数） -->
+<script>
+(function () {
+  var API = 'https://events.vercount.one/api/v2/log';
+  var KEY = 'visitorCountData';
+  var CK = 'vercount_uv_' + (location.host || 'unknown-host').replace(/[^a-zA-Z0-9_-]/g, '_');
+  // ===== 历史基数（换统计服务后从 0 开始，把之前不蒜子时期的量补回来）=====
+  var PV_BASE = 386;
+  var UV_BASE = 121;
+
+  function each(id, fn) {
+    var els = document.querySelectorAll('[id="' + id + '"]');
+    for (var i = 0; i < els.length; i++) fn(els[i]);
+  }
+  function render(d) {
+    var pv = Number(d.site_pv || 0) + PV_BASE;
+    var uv = Number(d.site_uv || 0) + UV_BASE;
+    each('busuanzi_value_site_pv', function (e) { e.textContent = pv; });
+    each('busuanzi_value_site_uv', function (e) { e.textContent = uv; });
+    each('busuanzi_value_site_pv_f', function (e) { e.textContent = pv; });
+    each('busuanzi_value_site_uv_f', function (e) { e.textContent = uv; });
+    each('busuanzi_container_site_pv', function (e) { e.style.display = 'inline'; });
+    each('busuanzi_container_site_uv', function (e) { e.style.display = 'inline'; });
+    each('busuanzi_container_site_pv_f', function (e) { e.style.display = 'inline'; });
+    each('busuanzi_container_site_uv_f', function (e) { e.style.display = 'inline'; });
+  }
+  function run() {
+    var fresh = document.cookie.split('; ').map(function (c) { return c.split('=')[0]; }).indexOf(CK) < 0;
+    if (fresh) document.cookie = CK + '=1; path=/; max-age=31536000; samesite=lax';
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 6000);
+    fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: location.href, isNewUv: fresh }),
+      signal: ctl.signal
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(timer);
+      var d = (j && j.data) ? j.data : j;
+      if (d && d.site_pv !== undefined) {
+        render(d);
+        try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+      }
+    }).catch(function () {
+      clearTimeout(timer);
+      try {
+        var c = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (c) render(c);
+      } catch (e) {}
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run, { once: true });
+  } else { run(); }
+})();
+</script>
+
 
 
 <!-- 轮播图标签 -->
